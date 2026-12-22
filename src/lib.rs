@@ -72,8 +72,6 @@ impl Air {
     /// Opens identity-scoped state on the existing backend without replacing this identity.
     /// Reopening the same identity shares its state. No push destination is registered.
     pub fn with_identity(&self, secret: Secret) -> Self {Air(self.0.with_identity(secret))}
-    /// Waits for discovery and every instance of the contract types opened through instances().
-    pub async fn loaded(&self) {self.0.loaded().await}
     pub fn instances<C: Contract>(&self) -> Instances<C> {Instances::new(self)}
     pub fn start<S: Service>(&self, init: S::Init) {
         let air = self.clone();
@@ -99,8 +97,6 @@ pub struct Instances<C: Contract>(Box<dyn traits::DynInstances>, PhantomData<C>)
 impl<C: Contract> Instances<C> {
     pub fn new(air: &Air) -> Self {Self(air.0.instances(ContractType::new::<C>()), PhantomData)}
     pub fn boxed(self) -> Box<dyn traits::DynInstances> {self.0}
-    /// Sets the initial notification preference for new instances without replacing saved preferences.
-    pub fn notify_new(&self, enabled: bool) {self.0.notify_new(enabled)}
     pub fn create(&self, init: C::Init) -> Instance<C> {Instance(self.0.create(Box::new(init)), PhantomData)}
     pub fn list(&self) -> HashMap<Id, Instance<C>> {
         self.0.list().into_iter().map(|(id, instance)| (id, Instance(instance, PhantomData))).collect()
@@ -127,13 +123,6 @@ impl<C: Contract> Instance<C> {
     pub fn share(&self, name: Name) {self.0.share(name)}
     pub fn pending(&self) -> Ref<'_, C> {Ref::new(self.0.pending())}
     pub fn confirmed(&self) -> Option<Ref<'_, C>> {self.0.confirmed().map(Ref::new)}
-    /// Reads published snapshots while this contract catches up; local sends remain immediate.
-    /// Action results stay live. Use next_snapshot() to wait for presentation changes.
-    pub fn coalesced(&self) -> Instance<C> {
-        let mut instance = self.clone();
-        instance.0.coalesced();
-        instance
-    }
     pub async fn next_snapshot(&mut self) {self.0.next_snapshot().await}
     pub fn try_next(&mut self) -> Option<Update<C::Result>> {self.0.try_next().map(Self::update)}
     pub async fn next(&mut self) -> Update<C::Result> {Self::update(self.0.next().await)}

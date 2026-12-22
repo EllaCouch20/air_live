@@ -15,7 +15,6 @@ pub trait DynRef: Debug {
 }
 
 pub trait DynInstances: DynClone + Debug + Send + Sync {
-    fn notify_new(&self, enabled: bool);
     fn create(&self, init: Request) -> Box<dyn DynInstance>;
     fn list(&self) -> HashMap<Id, Box<dyn DynInstance>>;
     fn try_next(&mut self) -> Option<Box<dyn DynInstance>>;
@@ -32,7 +31,6 @@ pub trait DynInstance: DynClone + Debug + Send + Sync {
     fn share(&self, name: Name);
     fn pending(&self) -> Box<dyn DynRef + '_>;
     fn confirmed(&self) -> Option<Box<dyn DynRef + '_>>;
-    fn coalesced(&mut self) {}
     fn next_snapshot(&mut self) -> BoxFuture<'_, ()> {
         Box::pin(async {self.next().await;})
     }
@@ -84,7 +82,6 @@ pub trait DynAir: DynClone + Send + Sync {
     fn me(&self) -> Name;
     fn root_secret(&self) -> Option<Secret> {None}
     fn with_identity(&self, secret: Secret) -> Box<dyn DynAir>;
-    fn loaded(&self) -> BoxFuture<'_, ()> {Box::pin(async {})}
     fn instances(&self, contract: ContractType) -> Box<dyn DynInstances>;
     fn start(&self, service: ServiceInit);
     fn shutdown(&self, key: Key);
@@ -96,7 +93,6 @@ pub trait Air: Clone + Send + Sync + 'static {
     fn root_secret(&self) -> Option<Secret> {None}
     /// Reuses transport while isolating identity state and leaving push registration disabled.
     fn with_identity(&self, secret: Secret) -> Self;
-    fn loaded(&self) -> impl Future<Output = ()> + Send {async {}}
     fn instances(&self, contract: ContractType) -> Box<dyn DynInstances>;
     fn start(&self, service: ServiceInit);
     fn shutdown(&self, key: Key);
@@ -107,7 +103,6 @@ impl<A: Air> DynAir for A {
     fn with_identity(&self, secret: Secret) -> Box<dyn DynAir> {
         Box::new(Air::with_identity(self, secret))
     }
-    fn loaded(&self) -> BoxFuture<'_, ()> {Box::pin(Air::loaded(self))}
     fn instances(&self, contract: ContractType) -> Box<dyn DynInstances> {Air::instances(self, contract)}
     fn start(&self, service: ServiceInit) {Air::start(self, service)}
     fn shutdown(&self, key: Key) {Air::shutdown(self, key)}
