@@ -1,0 +1,20 @@
+[package]
+name = "air_live"
+version = "0.1.0"
+edition = "2024"
+authors = ["Ella Mae <ellaammae@email.com>"]
+description = "Live AIR contract handles, runtime traits, background services, and contract delivery."
+license = "BSD-3-Clause"
+repository = "https://github.com/EllaCouch20/air_live"
+
+[dependencies]
+air = "4.0.1"
+air_server = "2.0.1"
+dyn-clone = "1.0.20"
+erased-serde = "0.4"
+futures-util = {version = "0.3.32", default-features = false, features = ["std"]}
+log = "0.4"
+postcard = {version = "1.1.3", features = ["alloc"]}
+serde = {version = "1.0", features = ["derive"]}
+serde_json = "1.0"
+tokio = {version = "1", features = ["macros", "time", "sync"]}
